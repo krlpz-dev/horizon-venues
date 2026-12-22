@@ -34,25 +34,26 @@ class Base {
   mesh(g, m, sh = true) { if (Array.isArray(g)) g = mergeGeometries(g.map(x => { const q = x.index ? x.toNonIndexed() : x; for (const k of Object.keys(q.attributes)) if (!['position', 'normal'].includes(k)) q.deleteAttribute(k); return q; })); const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = sh; this.root.add(o); return o; }
   lines(g, c, op, ang = 30) { const l = new T.LineSegments(new T.EdgesGeometry(g, ang), new T.LineBasicMaterial({ color: c, transparent: true, opacity: op })); this.root.add(l); return l; }
   // a fading solid: [mesh, opacity when open, vertical lift when open, open range]
-  fade(m, to, lift, a, b, from = 1) { m.material.transparent = true; this.fades.push({ m, to, lift, a, b, from }); return m; }
+  fade(m, to, lift, a, b, from = 1, group = 'shell') { m.material.transparent = true; this.fades.push({ m, to, lift, a, b, from, group }); return m; }
   ctx(d, tone) { this.mesh(d.ctx.map(([h, r]) => extrude(shape(r), h, 0)), this.mat(tone)); }
-  route(name, pts, marks, cams) {
+  route(name, pts, marks, cams, shift = {}) {
     const c = new T.CatmullRomCurve3(pts.map(p => p.clone()), false, 'centripetal', 0.5), n = 420, mk = (r, o) => { const mt = new T.MeshBasicMaterial({ color: GREEN, transparent: true, fog: false, toneMapped: false, ...o }); mt.onBeforeCompile = q => { q.uniforms.uW = this.uW; q.vertexShader = 'uniform float uW;\n' + q.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * uW * ${r.toFixed(2)};`); }; mt.customProgramCacheKey = () => 'w' + r; const tg = new T.TubeGeometry(c, n, 0.001, 8), m = new T.Mesh(tg, mt); this.scene.add(m); m.renderOrder = 5; m.frustumCulled = false; return m; };
     const w = 1; const g = new T.Group(); this.scene.add(g);
     const base = mk(w, { opacity: 1 }), ghost = mk(w, { opacity: 0.38, depthTest: false }), glow = mk(2.6, { opacity: 0.1, depthWrite: false });
     g.add(base, ghost, glow);
     const walkers = new T.InstancedMesh(new T.BoxGeometry(3, 3, 3), new T.MeshBasicMaterial({ color: 0xf3f4ef, toneMapped: false, fog: false }), 7); g.add(walkers); walkers.frustumCulled = false;
-    this.routes[name] = { g, c, tubes: [base, ghost, glow], n: base.geometry.index.count, marks: marks.map(u => ({ u, p: c.getPointAt(u) })), cams, walkers }; g.visible = false;
+    this.routes[name] = { g, c, tubes: [base, ghost, glow], n: base.geometry.index.count, marks: marks.map(u => ({ u, p: c.getPointAt(u) })), cams, walkers, shift }; g.visible = false;
   }
   // p: 0..1 along the section. k: step position (0..n), t: seconds
   update(name, p, k, t) {
-    for (const f of this.fades) { const e = ease(clamp((k - f.a) / (f.b - f.a))); f.m.material.opacity = lerp(f.from, f.to, e); f.m.position.y = f.lift * e; f.m.visible = f.m.material.opacity > 0.01; f.m.material.depthWrite = f.m.material.opacity > 0.9; f.m.castShadow = f.m.material.opacity > 0.6; }
+    const sh = this.routes[name].shift; for (const f of this.fades) { const e = ease(clamp((k - (sh[f.group] || 0) - f.a) / (f.b - f.a))); f.m.material.opacity = lerp(f.from, f.to, e); f.m.position.y = f.lift * e; f.m.visible = f.m.material.opacity > 0.01; f.m.material.depthWrite = f.m.material.opacity > 0.9; f.m.castShadow = f.m.material.opacity > 0.6; }
     for (const [n, r] of Object.entries(this.routes)) r.g.visible = n === name;
-    if (this.doors) for (const n in this.doors) this.doors[n].visible = n === name;
+    if (this.only) for (const [n, m] of this.only) if (n !== name) m.visible = false;
     const r = this.routes[name], M = r.marks, i = clamp(Math.floor(k), 0, M.length), q = clamp(k - i);
     let u = i === 0 ? M[0].u + 0.0001 : i >= M.length ? 1 : lerp(M[i - 1].u, M[i].u, ease(clamp(q / 0.8))); if (k < 0.5) u = 0; r.u = u;
-    const cnt = Math.floor(r.n * u / 48) * 48; for (const m of r.tubes) m.geometry.setDrawRange(0, cnt);
-    const o = new T.Object3D(); for (let j = 0; j < 7; j++) { let v = ((t * 0.035 + j / 7) % 1); v *= 1; o.position.copy(r.c.getPointAt(clamp(v))); o.scale.setScalar(this.uW.value * (v < u ? Math.min(1, (u - v) * 30, v * 40 + 0.01) : 0.0001)); o.rotation.y = t * 0.4 + j; o.updateMatrix(); r.walkers.setMatrixAt(j, o.matrix); } r.walkers.instanceMatrix.needsUpdate = true;
+    // once the guests are downstairs, the part of the route walked on the floor above withdraws
+    const cut = r.shift.cut, u0 = r.u0 = cut ? cut[1] * ease(clamp((k - cut[0]) / 0.6)) : 0; const seg = v => Math.floor(r.n * v / 48) * 48; for (const m of r.tubes) m.geometry.setDrawRange(seg(u0), Math.max(0, seg(u) - seg(u0)));
+    const o = new T.Object3D(); for (let j = 0; j < 7; j++) { let v = ((t * 0.035 + j / 7) % 1); v *= 1; o.position.copy(r.c.getPointAt(clamp(v))); o.scale.setScalar(this.uW.value * (v < u && v >= u0 ? Math.min(1, (u - v) * 30, v * 40 + 0.01) : 0.0001)); o.rotation.y = t * 0.4 + j; o.updateMatrix(); r.walkers.setMatrixAt(j, o.matrix); } r.walkers.instanceMatrix.needsUpdate = true;
     const C = r.cams, ci = clamp(Math.floor(k), 0, C.length - 2), e = ease(clamp(k - ci)); const a = C[ci], b = C[ci + 1];
     return { t: new T.Vector3(...a.t).lerp(new T.Vector3(...b.t), e), az: lerp(a.az, b.az, e), el: lerp(a.el, b.el, e), d: lerp(a.d, b.d, e) };
   }
@@ -63,8 +64,8 @@ export class Bourse extends Base {
     super(); this.w = 0.28; const d = geo.bdc, clay = this.mat(CLAY), dark = this.mat(SEAT), stone = () => this.mat(0xeeece2), L = -9;
     // City, with the ground opened around the building so that the lower level can be seen
     this.fade(this.mesh(d.ctx.map(([h, r]) => extrude(shape(r), h, 0)), this.mat(0x33453c)), 0.05, 0, 0.45, 1.1);
-    this.fade(this.mesh(ring(33, 180, 0.4, -0.4), this.mat(0x1b2923)), 0.25, 0, 1.9, 2.8);
-    this.fade(this.mesh(ring(0.01, 33, 0.4, -0.4), this.mat(0x9aa69e)), 0, 0, 1.9, 2.7);
+    this.fade(this.mesh(ring(33, 180, 0.4, -0.4), this.mat(0x1b2923)), 0.25, 0, 1.9, 2.8, 1, 'floor');
+    this.fade(this.mesh(ring(0.01, 33, 0.4, -0.4), this.mat(0x9aa69e)), 0, 0, 1.9, 2.7, 1, 'floor');
     // Building above ground
     const bays = 25, A = i => 270 + i * 360 / bays, sh = [ring(20.2, 32.4, 18.6, 0), ring(20, 33.2, 0.8, 18.6), ring(32.2, 33, 0.5, 9.2), ring(20.2, 21, 3.4, 19.4)];
     for (let i = 0; i < bays * 2; i++) sh.push(box(0.9, 18.6, 0.8, pol(32.6, A(i / 2 + 0.25)), rad(A(i / 2 + 0.25) + 90)));
@@ -77,9 +78,16 @@ export class Bourse extends Base {
     const dome = new T.SphereGeometry(20.2, 50, 14, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, 0.72, 1); dome.translate(0, 22.6, 0);
     this.fade(this.mesh(dome, this.mat(0xbfd3ca, { roughness: 0.35, side: T.DoubleSide })), 0, up, 1.6, 2.5, 0.5);
     const dl = new T.LineSegments(new T.WireframeGeometry(new T.SphereGeometry(20.3, 25, 9, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.72, 1).translate(0, 22.6, 0)), new T.LineBasicMaterial({ color: 0xf3f4ef })); this.root.add(dl); this.fade(dl, 0.05, up, 1.6, 2.5, 0.55);
-    this.fade(this.mesh(ring(14.2, 14.7, 9, 0), this.mat(0xb9beb8)), 0.05, up, 1.7, 2.8);
-    // Doors on rue de Viarmes
-    this.doors = {}; const door = (n, a, lit) => this.doors[n] = this.fade(this.mesh(box(3.6, 6.8, 0.7, pol(32.7, a, 0.1), rad(a + 90)), this.mat(lit ? 0xffc65c : 0x2d5247, lit ? { emissive: 0xffab30, emissiveIntensity: 0.9 } : {}), false), 0.3, 0, 2, 2.8); door('evening', A(-3), 1); door('morning', A(-4), 0);
+    this.fade(this.mesh([ring(14.2, 14.7, 9, 0, 276, 624), ring(14.2, 14.7, 2.4, 6.6, 264, 276)], this.mat(0xb9beb8)), 0.05, up, 1.7, 2.8, 1, 'floor');
+    // Side entrance on rue de Viarmes: a black metal door, lit from inside
+    this.only = []; const part = (n, m) => (this.only.push([n, m]), m), da = A(-3);
+    part('evening', this.fade(this.mesh([box(3.8, 6.8, 0.5, pol(32.6, da, 0.1), rad(da + 90))], this.mat(0x151b19), false), 0.3, 0, 2, 2.8));
+    part('evening', this.fade(this.mesh([-1.35, -0.45, 0.45, 1.35].flatMap(x => { const c = pol(32.9, da, 0), t = rad(da + 90), q = h => new T.Vector3(c.x + x * Math.cos(t), h, c.z - x * Math.sin(t)); return [box(0.62, 2.9, 0.4, q(1.3), t), box(0.62, 1.5, 0.4, q(5.1), t)]; }), this.mat(0xffc65c, { emissive: 0xffab30, emissiveIntensity: 0.9 }), false), 0.3, 0, 2, 2.8));
+    // La Halle aux Grains: an arc on the third level, facing Saint-Eustache and the gardens
+    const Y = 14.4, h0 = 62, h1 = 152, hag = (g, m) => part('evening', this.fade(this.mesh(g, m), 1, 0, 4.7, 5.5, 0)), stay = c => this.mat(c);
+    hag([ring(20.6, 32, 0.4, Y - 0.4, h0, h1)], stay(0xd9ddd4)); hag([ring(20.6, 25.2, 0.06, Y, h0, h1), ring(27.4, 32, 0.06, Y, h0, h1)], stay(0x3a4440));
+    const mu = []; for (let a = h0; a <= h1; a += 3) mu.push(box(0.16, 3, 0.16, pol(31.8, a, Y))); hag([...mu, ring(31.7, 31.9, 0.14, Y + 1.6, h0, h1), ring(31.7, 31.9, 0.14, Y + 3, h0, h1), ring(31.6, 32, 0.6, Y, h0, h1)], stay(0x18221d)); hag([ring(20.6, 20.9, 1.1, Y, h0, h1)], stay(0xe4e8df));
+    const ht = [], hc = [], hl = []; for (let a = h0 + 5; a < h1 - 2; a += 9) for (const r of [22.9, 29.6]) { const c = pol(r, a, Y); ht.push(cyl(0.95, 0.08, c.clone().setY(Y + 0.75), 0.95, 24), cyl(0.09, 0.75, c)); hl.push(cyl(0.16, 0.3, c.clone().setY(Y + 0.9), 0.24, 12)); for (let q = 0; q < 7; q++) { const t = q / 7 * Math.PI * 2; hc.push(box(0.46, 0.8, 0.46, new T.Vector3(c.x + 1.5 * Math.cos(t), Y, c.z + 1.5 * Math.sin(t)), -t)); } } hag(ht, stay(0xf3f4ef)); hag(hc, stay(SEAT)); hag(hl, this.mat(0xffc37a, { emissive: 0xffa040, emissiveIntensity: 1 }));
     // Lower level, from the venue plan. Plan pixels to metres, centre of the drum at the origin.
     const P = (x, y, h = L) => new T.Vector3((x - 888) * 0.0603, h, (y - 565) * 0.0603), H = 3.4;
     this.mesh(ring(0.01, 31.6, 0.5, L - 0.5), this.mat(0x26352d)); this.mesh(ring(0.01, 19.6, 0.16, L), this.mat(0xd5d8d1));
@@ -102,11 +110,13 @@ export class Bourse extends Base {
     for (let i = 0; i < 26; i++) stairs.push(box(6.6, 0.3, 0.5, new T.Vector3(0, lerp(L, -0.6, i / 25), 20.4 + i * 0.44))); this.mesh(stairs, clay);
     const dn = F.map(([v, y]) => v.clone().setY(y + 0.7)), y = L + 0.75, foy = [pol(20.4, sa - 5, y), pol(16.6, 226, y)], seat = [new T.Vector3(-13, y, 5.4), new T.Vector3(-11.2, y, 0.5), new T.Vector3(-5.5, y + 0.2, -3.4)], lunch = [new T.Vector3(-11.2, y, 1.5), new T.Vector3(-13.2, y, 6.6), pol(15.4, 240, y), pol(15.8, 262, y), pol(16, 280, y)];
     const arc = (r, a0, a1, h, n = 7) => Array.from({ length: n }, (_, i) => pol(r, lerp(a0, a1, i / (n - 1)), h));
-    this.route('evening', [pol(45, A(-5.9), 0.7), ...arc(38.5, A(-5.1), A(-3.3), 0.7, 5), pol(34.5, sa, 0.7), ...dn, ...foy, ...seat, ...lunch], [0.03, 0.205, 0.5, 0.69, 1], [
-      { t: [0, 8, 4], az: -4, el: 40, d: 168 }, { t: [-12, 5, 4], az: -82, el: 26, d: 118 }, { t: [-20, 2, 13], az: -60, el: 24, d: 76 }, { t: [-16, -5, 13], az: -38, el: 44, d: 66 }, { t: [0, -8, -2], az: -16, el: 54, d: 66 }, { t: [0, -8, 5], az: 8, el: 48, d: 64 }]);
-    const sb = A(-4), dn2 = [pol(30, sb, 0.7), pol(28, sb + 4, 0.2), pol(28.6, sa + 0.5, -0.2), ...dn.slice(1)];
-    this.route('morning', [new T.Vector3(0, 0.7, 50), new T.Vector3(0, 0.7, 42), ...arc(38.5, 262, sb + 3, 0.7, 6), pol(34.5, sb, 0.7), ...dn2, ...foy, ...seat, ...lunch], [0.05, 0.38, 0.65, 0.78, 1], [
-      { t: [0, 8, 4], az: -2, el: 40, d: 168 }, { t: [0, 8, 14], az: -2, el: 24, d: 122 }, { t: [-18, 3, 15], az: -50, el: 26, d: 84 }, { t: [-13, -5, 10], az: -34, el: 46, d: 66 }, { t: [0, -8, -2], az: -16, el: 54, d: 66 }, { t: [0, -8, 5], az: 8, el: 48, d: 64 }]);
+    const up1 = [pol(19.9, 273, y), pol(24.5, 284, y), pol(26, 318, y), pol(26, 355, y), pol(26, 390, y), pol(26, 404, y), pol(26, 406, 0), pol(26, 408, Y + 0.7), ...arc(26.2, 60, 108, Y + 0.7, 6)];
+    this.route('evening', [pol(45, A(-5.9), 0.7), ...arc(38.5, A(-5.1), A(-3.3), 0.7, 5), pol(34.5, sa, 0.7), ...dn, ...foy, ...seat, ...lunch, ...up1], [0.02, 0.14, 0.22, 0.375, 0.513, 1], [
+      { t: [0, 8, 4], az: -4, el: 40, d: 168 }, { t: [-12, 5, 4], az: -82, el: 26, d: 118 }, { t: [-20, 2, 13], az: -60, el: 24, d: 76 }, { t: [-16, -5, 13], az: -38, el: 44, d: 66 }, { t: [0, -8, -2], az: -16, el: 54, d: 66 }, { t: [0, -8, 5], az: 8, el: 48, d: 64 }, { t: [2, 13, -20], az: 38, el: 42, d: 82 }]);
+    // Morning: golden door, main hall, rotunda, then the grand staircase down to the lower level
+    const F0 = 0.7, m0 = (x, z, h = F0) => new T.Vector3(x, h, z);
+    this.route('morning', [m0(0, 52), m0(0, 44), m0(0, 37), m0(1.6, 33.6), m0(4.9, 30.5), m0(5, 24), m0(3, 18), m0(0.6, 13), m0(2.4, 6), m0(5.4, 0), m0(2, -5.6), m0(-4, -4), m0(-5.2, 2), m0(-1.4, 9), m0(-0.8, 14), m0(-3.4, 18.5), m0(-5, 24), m0(-4.6, 30.4), m0(-1.6, 33), m0(0, 31.2, 0.4), m0(0, 20.6, L + 1), pol(16.8, 266, y), pol(16.4, 246, y), pol(16.6, 228, y), ...seat, ...lunch], [0.075, 0.13, 0.32, 0.83, 1], [
+      { t: [0, 8, 4], az: -2, el: 40, d: 168 }, { t: [0, 8, 22], az: 14, el: 18, d: 104 }, { t: [0, 2, 20], az: 26, el: 40, d: 82 }, { t: [0, 2, 4], az: -14, el: 48, d: 84 }, { t: [0, -8, -2], az: -16, el: 54, d: 66 }, { t: [0, -8, 5], az: 8, el: 48, d: 64 }], { shell: -0.75, floor: 1.1, cut: [3.15, 0.585] });
   }
 }
 Base.prototype.seats = function (list, c, s = 0.52) {
@@ -138,23 +148,27 @@ export class Radio extends Base {
     this.mesh([box(11, 0.1, 74, new T.Vector3(0, 0.2, 49))], this.mat(0xd5d8d1)); this.mesh([box(0.6, 7, 34, new T.Vector3(6.4, 0.2, 48))], this.mat(0x2e7d4f)); const cw = [0xd8402a, 0xe8702a, 0xf0a028, 0xb82a2a]; for (let i = 0; i < 9; i++) this.mesh(box(0.6, 7, 3.7, new T.Vector3(-6.4, 0.2, 33 + i * 3.8)), this.mat(cw[i * 7 % 4]));
     this.mesh([ring(13, 13.4, 1.4, 0.2, -80, 82), ring(13, 13.4, 1.4, 0.2, 98, 258)], this.mat(0x33443b));
     this.mesh(extrude(sector(24, 66, 153, 157), 0.1, 0.2), this.mat(0xd5d8d1));
-    // Lower foyer (gate C), stairs, Foyer Bazaine (gate B), one floor up
-    const U = 5, r0 = 65, r1 = 76.1; this.mesh(ring(r0, r1, 0.25, 0.2, 153, 181), this.mat(0x8c9890)); this.mesh([ring(r0, r1, 0.4, U, 184, 213)], this.mat(0xd5d8d1));
-    this.mesh([ring(r0 - 0.5, r0, 4.4, 0.2, 158, 181), ring(r0 - 0.5, r0, 3.6, U, 184, 196), ring(r0 - 0.5, r0, 3.6, U, 202, 213)], this.mat(0xeeece2));
-    const pil = []; for (let a = 155; a < 214; a += 4.1) pil.push(box(1.1, a < 182 ? 4.6 : 4.6, 1.1, pol(r1, a, a < 182 ? 0.2 : U), rad(a + 90))); this.mesh(pil, white());
-    this.mesh(box(9.6, 3.4, 0.4, pol(70.5, 212.6, U + 0.4), rad(212.6)), this.mat(0x2a5a9c, { emissive: 0x143a6c, emissiveIntensity: 0.5 })); this.mesh(box(7, 2.6, 0.3, pol(70.5, 180.4, 0.8), rad(180.4)), this.mat(0x5a3424));
-    const lamps = []; for (let a = 186; a < 211; a += 2.4) for (let r = 67; r < 75; r += 2) lamps.push(cyl(0.16, 0.7, pol(r, a, U + 4.2), 0.16, 8)); this.mesh(lamps, new T.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }), false);
-    const tb = []; for (const [r, a] of [[68, 189], [72, 192], [68, 205], [72, 207], [73, 200]]) tb.push(cyl(0.6, 0.08, pol(r, a, U + 1.5)), cyl(0.08, 1.2, pol(r, a, U + 0.4))); this.mesh(tb, this.mat(0x10201a));
-    const ln = []; for (let i = 0; i < 5; i++) ln.push(box(1.5, 1.5, 0.2, pol(r0 + 0.25, 187 + i * 1.6, U + 1.1), rad(187 + i * 1.6 + 90))); this.mesh(ln, new T.MeshBasicMaterial({ color: GREEN, toneMapped: false }), false);
-    const stp = []; for (let i = 0; i < 18; i++) stp.push(box(2.6, 0.3, 0.55, pol(68, lerp(177.5, 184.4, i / 17), lerp(0.4, U, i / 17)), rad(lerp(177.5, 184.4, i / 17)))); this.mesh(stp, this.mat(0xe4e8df));
-    // Studio 105, real footprint: flat stage towards the centre, seats towards the foyer
-    const s5 = shape(part(1)[0][3]); this.mesh(extrude(s5, 0.4, 1.6), this.mat(0xd9b57c)); const w5 = this.mesh(extrude(s5, 11, 1.6), this.mat(0x8a5f3c)); this.fade(w5, 0.1, 0, A, B); const e5 = this.lines(extrude(s5, 11, 1.6), 0xf0c890, 0.0, 40); this.fade(e5, 0.6, 0, A, B, 0);
-    const list = [], tier = []; let left = 237; for (let r = 0; r < 10; r++) { const R = 50.6 + r * 1.02, half = 9.2 / R * 57.3, n = Math.min(left, 23 + Math.floor(r / 3)); left -= n; tier.push(extrude(sector(R - 0.5, R + 0.52, 200 - half - 0.6, 200 + half + 0.6), 0.2 + r * 0.32, 2)); for (let i = 0; i < n; i++) { let a = lerp(200 - half, 200 + half, (i + 0.5) / n); list.push([...pol(R, a, 2.2 + r * 0.32).toArray(), rad(a + 90)]); } }
-    this.mesh(tier, this.mat(0xc49a62)); this.seats(list, 0x3d4a66, 0.6); this.mesh(box(9, 4, 0.2, pol(38.4, 199.5, 3.2), rad(199.5 + 90)), this.mat(0x022a1c, { emissive: 0x04da8d, emissiveIntensity: 0.16 }));
+    // Foyer Manessier (gate C) and Foyer Bazaine (gate B), 35.6 x 10.9 m and 35.5 x 11.1 m, joined by the upper gallery
+    const U = 0.35, G = 3.3, r0 = 65, r1 = 76.1; this.mesh(ring(r0, r1, 0.25, U - 0.25, 152, 181), this.mat(0x7d8a82)); this.mesh(ring(r0, r1, 0.25, U - 0.25, 184, 213), this.mat(0xd5d8d1));
+    this.mesh([ring(r0 - 0.5, r0, 6, U, 158, 197.6), ring(r0 - 0.5, r0, 6, U, 201.4, 213), ring(r0, r1, 6, U, 182, 183)], this.mat(0xeeece2));
+    const pil = []; for (let a = 153; a < 214; a += 4.1) if (Math.abs(a - 182.5) > 1.5) pil.push(box(1.1, 6, 1.1, pol(r1, a, U), rad(a + 90))); this.mesh(pil, white());
+    this.mesh(box(9.6, 5, 0.3, pol(70.5, 183.4, U + 0.3), rad(183.4)), this.mat(0x2a5a9c, { emissive: 0x143a6c, emissiveIntensity: 0.5 })); this.mesh(box(8.6, 3.6, 0.3, pol(70.5, 181.6, U + 0.6), rad(181.6)), this.mat(0x7a3424, { emissive: 0x3a1408, emissiveIntensity: 0.5 }));
+    const gal = this.mat(0xf3f4ef, { transparent: true, opacity: 0.38, depthWrite: false }); this.mesh([ring(r0, r0 + 2.8, 0.25, G - 0.25, 154, 212.5), ring(r0 + 2.7, r0 + 2.8, 1, G, 159, 208)], gal, false); this.mesh([ring(r0, r1 - 1.5, 0.25, G - 0.25, 152.5, 156), ring(r0, r1 - 1.5, 0.25, G - 0.25, 211, 213)], this.mat(0xe4e8df));
+    const lamps = []; for (let a = 186; a < 210; a += 2.4) for (let r = 69; r < 75; r += 2) lamps.push(cyl(0.14, 0.7, pol(r, a, 5.4), 0.14, 8)); this.mesh(lamps, new T.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }), false);
+    const tb = []; for (const [r, a] of [[69.5, 187.5], [73, 190], [69.5, 194], [73.5, 196.5], [73, 202]]) tb.push(cyl(0.6, 0.08, pol(r, a, U + 1.1)), cyl(0.08, 1.1, pol(r, a, U))); for (const [r, a] of [[69, 166], [73, 168], [69.5, 171.5], [73.5, 174], [69.5, 177]]) tb.push(cyl(0.6, 0.08, pol(r, a, U + 1.1)), cyl(0.08, 1.1, pol(r, a, U))); this.mesh(tb, this.mat(0x10201a));
+    const ln = []; for (const s of [170, 188]) for (let i = 0; i < 5; i++) ln.push(box(1.5, 1.5, 0.2, pol(r0 + 0.25, s + i * 1.6, U + 0.6), rad(s + i * 1.6 + 90))); this.mesh(ln, new T.MeshBasicMaterial({ color: GREEN, toneMapped: false }), false);
+    const stp = []; for (const [a0, a1] of [[161.4, 156], [205.6, 211]]) for (let i = 0; i < 17; i++) { const a = lerp(a0, a1, i / 16); stp.push(box(2.6, 0.24, 0.5, pol(71.5, a, lerp(U, G - 0.3, i / 16)), rad(a))); } this.mesh(stp, this.mat(0xc9985c));
+    // Studio 105: real footprint, and the official 3D plan for the stage (11 x 16 m), the eight folded rows and the balcony
+    const s5 = shape(part(1)[0][3]); this.mesh(extrude(s5, 0.3, U - 0.25), this.mat(0xd9b57c)); const w5 = this.mesh(extrude(s5, 11, U), this.mat(0x8a5f3c)); this.fade(w5, 0.08, 0, A, B); const e5 = this.lines(extrude(s5, 11, U), 0xf0c890, 0.0, 40); this.fade(e5, 0.6, 0, A, B, 0);
+    const ax = 200.4, ca = Math.cos(rad(ax)), sa = Math.sin(rad(ax)), uv = (u, v) => [u * ca - v * sa, u * sa + v * ca], half = u => u * 0.222 - 2.2, C = 4.9, K = 0.36, tier = [], list = [];
+    const row = (u0, u1) => { const t = new T.Shape(), F = u => { const h = half(u - 1); return [[u - (h - C) * K, -h], [u, -C], [u, C], [u - (h - C) * K, h]]; }; [...F(u0), ...F(u1).reverse()].forEach((q, i) => { const c = uv(...q); i ? t.lineTo(...c) : t.moveTo(...c); }); return t; };
+    let left = 237; for (let r = 0; r < 8; r++) { const u = 46.6 + r * 1.12, h = half(u - 1), L = 2 * C, wing = (h - C) * Math.hypot(1, K), n = r === 7 ? left : Math.round(26 + r * 1.05); left -= n; tier.push(extrude(row(u, u + 1.14), 0.12 + r * 0.32, U)); for (let i = 0; i < n; i++) { let d = (i + 0.5) / n * (L + 2 * wing); d += d < wing ? -0.25 : d > L + wing ? 0.25 : 0; let v, q, tw = 0; if (d < wing) { v = -h + d * (h - C) / wing; tw = 1; } else if (d > wing + L) { v = C + (d - wing - L) * (h - C) / wing; tw = -1; } else v = d - wing - C; q = u + 0.55 - Math.max(0, Math.abs(v) - C) * K; const c = uv(q, v); list.push([c[0], U + 0.12 + r * 0.32, -c[1], rad(ax + 90) - tw * Math.atan(K)]); } }
+    this.mesh(tier, this.mat(0xc49a62)); this.seats(list, 0x3d4a66, 0.5); this.mesh(extrude(row(55.8, 59.4), 0.4, U + 5), this.mat(0xd08a3c, { transparent: true, opacity: 0.35, depthWrite: false }), false);
+    this.mesh(box(9, 4, 0.2, pol(37, ax, U + 1.2), rad(ax + 90)), this.mat(0x022a1c, { emissive: 0x04da8d, emissiveIntensity: 0.16 }));
     for (const i of [7]) this.fade(this.mesh(part(i).map(p => extrude(shape(p[3]), 9, 0)), this.mat(0x9aa69e)), 0.1, 0, A, B);
     const y = 1.3, g = (r, a, h = y) => pol(r, a, h), V = (x, z, h = y) => new T.Vector3(x, h, z), arc = (r, a, b, h, n = 5) => Array.from({ length: n }, (_, i) => pol(r, lerp(a, b, i / (n - 1)), h));
-    this.route('main', [V(0, 108), V(0, 90), V(0, 66), V(0, 40), V(0, 20), V(-1, 6), V(-9, 5), ...arc(27, 205, 165, y, 5), g(33, 155), g(48, 155), g(62, 155), g(68, 158), ...arc(69, 163, 174, y, 3), g(68, 177.5, 1.6), g(68, 184.4, U + 1.3), g(69, 190, U + 1.3), g(67, 199, U + 1.3), g(61, 199.5, U + 1), g(56, 199.5, 4.8), g(60, 200.5, U + 1), g(67, 201, U + 1.3), g(71, 206, U + 1.3)], [0.07, 0.37, 0.66, 0.925, 1], [
-      { t: [0, 14, 0], az: 24, el: 32, d: 330 }, { t: [0, 8, 50], az: 14, el: 22, d: 190 }, { t: [0, 4, 24], az: -8, el: 50, d: 130 }, { t: [-36, 4, 2], az: -46, el: 48, d: 140 }, { t: [-56, 4, 16], az: -66, el: 44, d: 88 }, { t: [-64, 6, 18], az: -96, el: 40, d: 80 }]);
+    this.route('main', [V(0, 108), V(0, 90), V(0, 66), V(0, 40), V(0, 20), V(-1, 6), V(-9, 5), ...arc(27, 205, 165, y, 5), g(33, 155), g(48, 155), g(62, 155), g(67.5, 158.5), g(70, 163), g(70.5, 169), g(71.8, 173), g(73.2, 169), g(72.4, 164), g(71.5, 161.6), g(71.5, 156, G + 0.9), g(67, 155.6, G + 0.9), ...arc(66.4, 160, 207, G + 0.9, 8), g(68, 210.6, G + 0.9), g(71.5, 210.8, G + 0.9), g(71.5, 205.6, y), g(70, 202), g(65, 199.6), g(60.5, 199.8, 3.6), g(54, 200, 3.7), g(60, 200.6, 3.6), g(65, 200), g(69.5, 197), g(71, 191.5)], [0.06, 0.285, 0.584, 0.932, 1], [
+      { t: [0, 14, 0], az: 24, el: 32, d: 330 }, { t: [0, 8, 50], az: 14, el: 22, d: 190 }, { t: [0, 4, 24], az: -8, el: 50, d: 130 }, { t: [-66, 4, -8], az: -62, el: 42, d: 104 }, { t: [-58, 4, 14], az: -70, el: 44, d: 88 }, { t: [-64, 6, 14], az: -92, el: 42, d: 86 }]);
   }
 }
 
@@ -170,7 +184,7 @@ export class Viewer {
     const c = m.update(route, 0, k, t); this.drag += (this.dragT - this.drag) * 0.12; const az = rad(c.az + this.drag + Math.sin(t * 0.12) * 2), el = rad(c.el); const portrait = h > w, dist = c.d * (portrait ? Math.max(1.12, 0.98 * h / w * 0.78) : 1.02);
     const cam = this.cam; cam.aspect = w / h; cam.fov = 30; cam.position.set(c.t.x + dist * Math.cos(el) * Math.sin(az), c.t.y + dist * Math.sin(el), c.t.z + dist * Math.cos(el) * Math.cos(az)); cam.lookAt(c.t); m.uW.value = dist * (portrait ? 0.0036 : 0.0031);
     if (portrait) cam.setViewOffset(w, h, 0, h * 0.13, w, h); else cam.setViewOffset(w, h, -w * 0.15, 0, w, h); cam.updateProjectionMatrix();
-    const sk = n + Math.round(clamp(k, 0, 4) * 12); if (sk !== this.sk) { this.sk = sk; this.r.shadowMap.needsUpdate = true; }
-    this.r.render(m.scene, cam); const R = m.routes[route]; return R.marks.map(q => { const v = this.v.copy(q.p); v.y += 0.6; v.project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h, R.u >= q.u - 0.02]; });
+    const sk = n + Math.round(clamp(k, 0, 6) * 12); if (sk !== this.sk) { this.sk = sk; this.r.shadowMap.needsUpdate = true; }
+    this.r.render(m.scene, cam); const R = m.routes[route]; return R.marks.map(q => { const v = this.v.copy(q.p); v.y += 0.6; v.project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h, R.u >= q.u - 0.02 && q.u >= R.u0]; });
   }
 }
