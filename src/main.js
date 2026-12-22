@@ -21,7 +21,7 @@ const title = (v, tag) => `<${tag}>${v.venue.replace('Maison de la Radio', 'Mais
 pages.innerHTML = VISITS.map((v, i) => {
   const n = VISITS[(i + 1) % 3];
   return `<article class="page" id="p-${v.id}">
-  <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div><div class="cue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div></section>
+  <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div></section>
   <section class="info"><p class="lead">${v.intro}</p>
     <ul class="facts">${v.facts.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul>
     <ol class="day">${v.day.map((d, j) => `<li style="--f:${d[3]}" class="${d[1] === 'Plenary' ? 'main' : d[3] > 100 ? 'eve' : d[3] ? '' : 'end'}"><div class="bar">${d[1]}</div><div class="t">${d[0]}<span>${d[2]}</span></div></li>`).join('')}</ol>
@@ -59,17 +59,19 @@ const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.95, autoRaf: false, anch
 const viewCv = document.createElement('canvas'); let viewer, pano; const byId = {};
 VISITS.forEach((v, i) => {
   const el = $('#p-' + v.id), film = $('.film', el), px = tallQ.matches ? 12 : 15; const F = new Film($('.fr canvas', film), v.film, v.model === 'bdc' && $('.amb', film)); film.style.height = `calc(${Math.round(F.length * px)}px + 100vh)`;
-  byId[v.id] = { v, i, el, F, film, model: $('.model', el), pano: $('.pano', el), acts: $$('.act', el).map(a => ({ el: a, im: $('.im', a) })), pins: $$('.pin', el), steps: $$('.steps li', el), caps: $$('.film .cap li', el), prog: $$('.prog i', el), next: $('.next', el), light: $$('.info,.access,.foot', el), hint: $('.hint', el), cue: $('.cue', el) };
+  byId[v.id] = { v, i, el, F, film, model: $('.model', el), pano: $('.pano', el), acts: $$('.act', el).map(a => ({ el: a, im: $('.im', a) })), pins: $$('.pin', el), steps: $$('.steps li', el), caps: $$('.film .cap li', el), prog: $$('.prog i', el), next: $('.next', el), light: $$('.info,.access,.foot', el), hint: $('.hint', el) };
 });
 let vh = innerHeight, vw = innerWidth;
 const measure = () => { vw = innerWidth; vh = innerHeight; if (cur) for (const k of ['model', 'film', 'pano', 'next']) if (cur[k]) cur['_' + k] = box(cur[k]); if (cur) cur.acts.forEach(a => (a.b = box(a.el))), cur._light = cur.light.map(box); };
 const box = e => { const r = e.getBoundingClientRect(); return { t: r.top + scrollY, h: r.height }; };
 const inView = (b, y, m = 0) => b && y + vh + m > b.t && y - m < b.t + b.h, prog = (b, y) => clamp((y - b.t) / Math.max(1, b.h - vh));
-let kS = 0, time = 0;
+let kS = 0, time = 0; const cue = $('#cue'), rest = { y: 0, t: 0, on: false };
 function sections(y, dt) {
-  const c = cur; if (!c || !c._next) return;
-  // three seconds at the top of a visit without scrolling: the arrow comes in. Any scroll sends it away.
-  if (y > 6) c.since = 0; else if (!c.since) c.since = performance.now(); c.cue.classList.toggle('on', !busy && !!c.since && performance.now() - c.since > 3000);
+  const c = cur; if (!c || !c._next) { if (rest.on) { rest.on = false; cue.classList.remove('on'); } return; }
+  // three seconds without scrolling, anywhere before the end of the page: the arrow comes in. Any scroll sends it away.
+  const now = performance.now(); if (busy || Math.abs(y - rest.y) > 3) { rest.y = y; rest.t = now; }
+  const idle = now - rest.t > 3000 && y < c._next.t + c._next.h - vh - 40; if (idle !== rest.on) { rest.on = idle; if (idle) cue.firstElementChild.getAnimations().forEach(a => (a.currentTime = 0)); cue.classList.toggle('on', idle); }
+  cue.classList.toggle('up', !!c._pano && inView(c._pano, y, -vh * 0.12));
   // which photograph sits behind the page
   const near = y > c._next.t - vh * 1.4, want = near ? (c.i + 1) % 3 : c.i; if (!busy && want !== shown) full(want);
   if (!busy) { const l = layers[shown], q = near ? clamp((c._next.t - y) / vh) : clamp(y / vh); const s = 1 + q * 0.12; shade.style.opacity = q * 0.5; if (Math.abs(l.s - s) > 0.0002) { l.s = s; paint(); } }
@@ -97,7 +99,7 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.1, (no
 
 // ---------- navigation
 const lines = (el, sel = '.hero') => $$(`${sel} .ln>span`, el);
-function mount(c) { Object.values(byId).forEach(o => { o.el.classList.toggle('on', o === c); if (o !== c && o.live) { o.F.free(); o.live = 0; } }); cur = c; if (c) { c.since = 0; const h = $('.cv', c.model); if (viewCv.parentNode !== h) h.appendChild(viewCv); kS = 0; } window.scrollTo(0, 0); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); measure(); $$('nav a', top).forEach((a, i) => { a.classList.toggle('on', !!c && c.i === i); c && c.i === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); root.classList.toggle('in', !!c); document.title = c ? `${c.v.venue}, ${c.v.part.toLowerCase()}` : 'Horizon France 2027, venue visits'; home.inert = !!c; }
+function mount(c) { Object.values(byId).forEach(o => { o.el.classList.toggle('on', o === c); if (o !== c && o.live) { o.F.free(); o.live = 0; } }); cur = c; if (c) { const h = $('.cv', c.model); if (viewCv.parentNode !== h) h.appendChild(viewCv); kS = 0; } window.scrollTo(0, 0); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); measure(); $$('nav a', top).forEach((a, i) => { a.classList.toggle('on', !!c && c.i === i); c && c.i === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); root.classList.toggle('in', !!c); document.title = c ? `${c.v.venue}, ${c.v.part.toLowerCase()}` : 'Horizon France 2027, venue visits'; home.inert = !!c; }
 const fade = (el, o, d, x = {}) => gsap.to(el, { opacity: o, duration: d * D, ease: 'power2.inOut', ...x }).then();
 const layersTo = (fn, d, e = 'expo.inOut') => new Promise(r => { const tl = gsap.timeline({ onUpdate: paint, onComplete: r }); layers.forEach((l, i) => { const t = fn(i); if (t) tl.to(l, { ...t, duration: d * D, ease: e, overwrite: true }, 0); }); });
 const reveal = c => { gsap.fromTo(lines(c.el), { yPercent: 108 }, { yPercent: 0, duration: 1.1 * D, ease: 'expo.out', stagger: 0.09 * D, overwrite: true }); gsap.fromTo($('.hero .row', c.el), { opacity: 0 }, { opacity: 1, duration: 0.9 * D, delay: 0.35 * D, overwrite: true }); };
