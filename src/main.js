@@ -21,7 +21,7 @@ const title = (v, tag) => `<${tag}>${v.venue.replace('Maison de la Radio', 'Mais
 pages.innerHTML = VISITS.map((v, i) => {
   const n = VISITS[(i + 1) % 3];
   return `<article class="page" id="p-${v.id}">
-  <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div></section>
+  <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div><div class="cue" aria-hidden="true"><i></i></div></section>
   <section class="info"><p class="lead">${v.intro}</p>
     <ul class="facts">${v.facts.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul>
     <ol class="day">${v.day.map((d, j) => `<li style="--f:${d[3]}" class="${d[1] === 'Plenary' ? 'main' : d[3] > 100 ? 'eve' : d[3] ? '' : 'end'}"><div class="bar">${d[1]}</div><div class="t">${d[0]}<span>${d[2]}</span></div></li>`).join('')}</ol>
@@ -30,9 +30,9 @@ pages.innerHTML = VISITS.map((v, i) => {
     <div class="side"><h2>Guest route</h2><ol class="steps">${v.steps.map((s, j) => `<li><i>${j + 1}</i><b>${s[0]}</b><p>${s[1]}</p></li>`).join('')}</ol></div><div class="hint">Drag to turn</div></div></section>
   <section class="film ${v.model === 'bdc' ? 'tall' : ''}"><div class="stick"><canvas class="amb" width="32" height="32"></canvas><div class="fr"><canvas></canvas></div><ul class="cap">${v.film.map(f => `<li>${f[3] ? '<div class="tag">Visualisation</div>' : ''}<h2>${f[1]}</h2><p>${f[2]}</p></li>`).join('')}</ul><div class="prog">${v.film.map(() => '<i></i>').join('')}</div></div></section>
   ${v.panos ? `<section class="pano"><canvas></canvas><div class="eyebrow">Look around</div><div class="tabs">${v.panos.map((p, j) => `<button data-p="${p[0]}" class="${j ? '' : 'on'}">${p[1]}<span>${p[2]}</span></button>`).join('')}</div></section>` : ''}
-  ${v.acts.map(a => `<section class="act" style="height:${a.from ? 300 : 170}vh"><div class="stick"><div class="im"><img src="assets/${a.to}.webp" alt="${a.title}, visualisation" decoding="async">${a.from ? `<img class="real" src="assets/${a.from}.webp" alt="${a.title}, empty room" decoding="async">` : ''}</div>${a.from ? '<div class="edge"></div>' : ''}<div class="cap"><div><div class="eyebrow">${a.tag}</div><h2>${a.title}</h2><p>${a.text}</p></div><div class="tag">Visualisation</div></div></div></section>`).join('')}
+  ${v.rooms.map(a => `<section class="act"><div class="stick"><div class="im"><img src="assets/${a.img}.webp" alt="${a.title}" decoding="async"></div><div class="cap"><div class="eyebrow">${a.tag}</div><h2>${a.title}</h2><p>${a.text}</p></div></div></section>`).join('')}
   <section class="access"><h2>Getting there</h2><dl>${v.access.map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('')}</dl></section>
-  <footer class="foot"><span>Trustpilot Horizon France 2027, Pavillon Noir</span><span>Building footprints © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps Foundation</span></footer>
+  <footer class="foot"><span>Trustpilot Horizon France 2027, Pavillon Noir</span>${v.model === 'bdc' ? '<span>Auditorium photograph by Patrick Tourneboeuf</span>' : ''}<span>Building footprints © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps Foundation</span></footer>
   <a class="next" href="#/${n.id}"><div class="eyebrow">Next visit</div>${title(n, 'h2')}<div class="row"><b>${n.part}</b><span>${n.hours}</span></div></a></article>`;
 }).join('');
 
@@ -59,7 +59,7 @@ const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.95, autoRaf: false, anch
 const viewCv = document.createElement('canvas'); let viewer, pano; const byId = {};
 VISITS.forEach((v, i) => {
   const el = $('#p-' + v.id), film = $('.film', el), px = tallQ.matches ? 12 : 15; const F = new Film($('.fr canvas', film), v.film, v.model === 'bdc' && $('.amb', film)); film.style.height = `calc(${Math.round(F.length * px)}px + 100vh)`;
-  byId[v.id] = { v, i, el, F, film, model: $('.model', el), pano: $('.pano', el), acts: $$('.act', el).map((a, j) => ({ el: a, im: $('.im', a), real: $('.real', a), edge: $('.edge', a), tag: $('.tag', a), z: v.acts[j].zone || [0, 0, 1920, 1080] })), pins: $$('.pin', el), steps: $$('.steps li', el), caps: $$('.film .cap li', el), prog: $$('.prog i', el), next: $('.next', el), light: $$('.info,.access,.foot', el), hint: $('.hint', el) };
+  byId[v.id] = { v, i, el, F, film, model: $('.model', el), pano: $('.pano', el), acts: $$('.act', el).map(a => ({ el: a, im: $('.im', a) })), pins: $$('.pin', el), steps: $$('.steps li', el), caps: $$('.film .cap li', el), prog: $$('.prog i', el), next: $('.next', el), light: $$('.info,.access,.foot', el), hint: $('.hint', el), cue: $('.cue', el) };
 });
 let vh = innerHeight, vw = innerWidth;
 const measure = () => { vw = innerWidth; vh = innerHeight; if (cur) for (const k of ['model', 'film', 'pano', 'next']) if (cur[k]) cur['_' + k] = box(cur[k]); if (cur) cur.acts.forEach(a => (a.b = box(a.el))), cur._light = cur.light.map(box); };
@@ -68,6 +68,8 @@ const inView = (b, y, m = 0) => b && y + vh + m > b.t && y - m < b.t + b.h, prog
 let kS = 0, time = 0;
 function sections(y, dt) {
   const c = cur; if (!c || !c._next) return;
+  // a visitor who has not scrolled after five seconds gets a quiet cue, gone at the first scroll
+  if (y > 6) c.rest = -1; else if (!busy && c.rest >= 0) c.rest += dt; c.cue.classList.toggle('on', c.rest > 5);
   // which photograph sits behind the page
   const near = y > c._next.t - vh * 1.4, want = near ? (c.i + 1) % 3 : c.i; if (!busy && want !== shown) full(want);
   if (!busy) { const l = layers[shown], q = near ? clamp((c._next.t - y) / vh) : clamp(y / vh); const s = 1 + q * 0.12; shade.style.opacity = q * 0.5; if (Math.abs(l.s - s) > 0.0002) { l.s = s; paint(); } }
@@ -85,11 +87,9 @@ function sections(y, dt) {
     c.caps.forEach((l, j) => { l.classList.toggle('on', j === i); l.classList.toggle('off', j < i); }); c.prog.forEach((l, j) => l.style.setProperty('--p', clamp((F.p - F.ch[j].a) / (F.ch[j].b - F.ch[j].a)).toFixed(3)));
   } else if (!busy && c.live) { c.F.free(); c.live = 0; }
   if (pano && !busy && inView(c._pano, y)) pano.render(time);
-  for (const a of c.acts) if (inView(a.b, y, 40)) {
-    const p = prog(a.b, y), z = a.z, e = a.real ? ease(clamp((p - 0.14) / 0.5)) : 1, o = a.real ? ease(clamp((p - 0.58) / 0.36)) : 1, zw = z[2] - z[0], zh = z[3] - z[1];
-    const s0 = Math.max(vw / zw, vh / zh), s1 = Math.max(vw / 1920, vh / 1080); const pan = vw / vh < 1.2 ? lerp(-0.12, 0.12, p) * 1920 : 0;
-    const s = lerp(s0, s1, o) * (a.real ? 1 : lerp(1.1, 1, p)), cx = lerp((z[0] + z[2]) / 2, clamp(960 + pan, vw / 2 / s, 1920 - vw / 2 / s), o), cy = lerp((z[1] + z[3]) / 2, 540, o); a.im.style.transform = `scale(${s.toFixed(4)}) translate(${(-cx).toFixed(2)}px,${(-cy).toFixed(2)}px)`;
-    if (a.real) { const sx = lerp(vw + 6, -6, e), ix = Math.min((sx - vw / 2) / s + cx, z[2] - 1); a.real.style.clipPath = `inset(0 ${(1920 - ix).toFixed(1)}px 0 0)`; a.edge.style.transform = `translateX(${((ix - cx) * s + vw / 2).toFixed(1)}px)`; a.edge.style.opacity = e > 0.001 && e < 0.999 ? 1 : 0; const t = e < 0.5 ? 'Empty room' : 'Visualisation'; if (a.tag.textContent !== t) a.tag.textContent = t; }
+  for (const a of c.acts) if (inView(a.b, y, 40)) { // real photograph, filling the screen, with a slow pull back
+    const p = prog(a.b, y), pan = vw / vh < 1.2 ? lerp(-0.12, 0.12, p) * 1920 : 0, s = Math.max(vw / 1920, vh / 1080) * lerp(1.1, 1, p);
+    a.im.style.transform = `scale(${s.toFixed(4)}) translate(${(-clamp(960 + pan, vw / 2 / s, 1920 - vw / 2 / s)).toFixed(2)}px,-540px)`;
   }
 }
 let last = performance.now();
@@ -97,7 +97,7 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.1, (no
 
 // ---------- navigation
 const lines = (el, sel = '.hero') => $$(`${sel} .ln>span`, el);
-function mount(c) { Object.values(byId).forEach(o => { o.el.classList.toggle('on', o === c); if (o !== c && o.live) { o.F.free(); o.live = 0; } }); cur = c; if (c) { const h = $('.cv', c.model); if (viewCv.parentNode !== h) h.appendChild(viewCv); kS = 0; } window.scrollTo(0, 0); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); measure(); $$('nav a', top).forEach((a, i) => { a.classList.toggle('on', !!c && c.i === i); c && c.i === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); root.classList.toggle('in', !!c); document.title = c ? `${c.v.venue}, ${c.v.part.toLowerCase()}` : 'Horizon France 2027, venue visits'; home.inert = !!c; }
+function mount(c) { Object.values(byId).forEach(o => { o.el.classList.toggle('on', o === c); if (o !== c && o.live) { o.F.free(); o.live = 0; } }); cur = c; if (c) { c.rest = 0; const h = $('.cv', c.model); if (viewCv.parentNode !== h) h.appendChild(viewCv); kS = 0; } window.scrollTo(0, 0); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); measure(); $$('nav a', top).forEach((a, i) => { a.classList.toggle('on', !!c && c.i === i); c && c.i === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); root.classList.toggle('in', !!c); document.title = c ? `${c.v.venue}, ${c.v.part.toLowerCase()}` : 'Horizon France 2027, venue visits'; home.inert = !!c; }
 const fade = (el, o, d, x = {}) => gsap.to(el, { opacity: o, duration: d * D, ease: 'power2.inOut', ...x }).then();
 const layersTo = (fn, d, e = 'expo.inOut') => new Promise(r => { const tl = gsap.timeline({ onUpdate: paint, onComplete: r }); layers.forEach((l, i) => { const t = fn(i); if (t) tl.to(l, { ...t, duration: d * D, ease: e, overwrite: true }, 0); }); });
 const reveal = c => { gsap.fromTo(lines(c.el), { yPercent: 108 }, { yPercent: 0, duration: 1.1 * D, ease: 'expo.out', stagger: 0.09 * D, overwrite: true }); gsap.fromTo($('.hero .row', c.el), { opacity: 0 }, { opacity: 1, duration: 0.9 * D, delay: 0.35 * D, overwrite: true }); };

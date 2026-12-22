@@ -26,9 +26,8 @@ export const VISITS = [
       ['b_rotunda', 'Rotunda', 'The painted panorama circles the dome above the concrete.', 1],
       ['b_foyer', 'The Foyer', 'Raw concrete, cast-iron columns and a polished floor.'],
     ],
-    acts: [
-      { tag: '10:30 am', title: 'Plenary', text: 'A hemicycle of 284 seats around a low stage.', from: 'aud_real', to: 'aud_event', zone: [378, 14, 1727, 1046] },
-      { tag: '12 pm', title: 'Lunch', text: 'The Line turns green along the curved wall of the Foyer.', to: 'bfoyer_event' },
+    rooms: [
+      { tag: 'Plenary, 10:30 am', title: 'Auditorium', text: 'A hemicycle of 284 seats around a low concrete stage.', img: 'room-auditorium' },
     ],
     access: bdcAccess,
   },
@@ -57,46 +56,41 @@ export const VISITS = [
       ['b_hroom', 'Open floor', 'The room is cleared for a standing cocktail.', 1],
       ['b_hview', 'The view', 'Saint-Eustache and the gardens of Les Halles.'],
     ],
-    acts: [
-      { tag: '5 pm', title: 'Plenary', text: 'A hemicycle of 284 seats around a low stage.', from: 'aud_real', to: 'aud_event', zone: [378, 14, 1727, 1046] },
-      { tag: '6:45 pm, in the Foyer', title: 'Cocktail dinner', text: 'The Line turns green along the curved wall, next to the auditorium.', to: 'bfoyer_event' },
-      { tag: '6:45 pm, at La Halle aux Grains', title: 'Standing cocktail', text: 'The third floor becomes one open space above the rooftops.', to: 'hag_event' },
+    rooms: [
+      { tag: 'Plenary, 5 pm', title: 'Auditorium', text: 'A hemicycle of 284 seats around a low concrete stage.', img: 'room-auditorium' },
     ],
     access: bdcAccess,
   },
   {
     id: 'radio-evening', venue: 'Maison de la Radio', part: 'Afternoon and evening', hours: '4:30 pm to 9:30 pm',
-    hero: 'radio', pills: ['Paris 16, on the Seine', 'Studio 105 and two foyers'],
-    intro: 'Studio 105 was built for the stage. Two foyers with tall windows can host the cocktail, and we recommend the Foyer Manessier.',
-    facts: [['237', 'seats in Studio 105'], ['400 m²', 'in the Foyer Manessier, recommended'], ['315 m²', 'in the Foyer Bazaine']],
-    day: [['4:30 pm', 'Welcome', 'Foyer Manessier', 30], ['5 pm', 'Plenary', 'Studio 105', 90], ['6:45 pm', 'Cocktail dinner', 'Foyer Manessier or Foyer Bazaine', 165], ['9:30 pm', 'Close', '', 0]],
+    hero: 'radio', pills: ['Paris 16, on the Seine', 'Studio 105 and Foyer Manessier'],
+    intro: 'Guests are welcomed in the Foyer Manessier, behind its tall windows. The plenary is in Studio 105, a room built for the stage.',
+    facts: [['242', 'seats in Studio 105'], ['197', 'seats with a larger stage, front rows folded away'], ['400 m²', 'in the Foyer Manessier']],
+    day: [['4:30 pm', 'Welcome', 'Foyer Manessier', 30], ['5 pm', 'Plenary', 'Studio 105', 90], ['6:45 pm', 'Cocktail dinner', 'Foyer Manessier', 165], ['9:30 pm', 'Close', '', 0]],
     model: 'radio', route: 'main',
     steps: [
       ['Main entrance', 'Avenue du Président-Kennedy, facing the Seine.'],
       ['The Agora', 'A glass-roofed atrium at the heart of the building.'],
-      ['Foyer Manessier', 'Recommended for the welcome and the cocktail dinner.'],
+      ['Foyer Manessier', 'Welcome from 4:30 pm, then the cocktail dinner after the plenary.'],
       ['Studio 105', 'Plenary from 5 pm.'],
-      ['Foyer Bazaine', 'The second cocktail space, at the studio doors.'],
     ],
     film: [
       ['r_nave', 'Main hall', 'A planted wall faces the colour of the studios.'],
       ['r_agora', 'The Agora', 'Guests cross the atrium under its glass roof.'],
       ['r_ring', 'The gallery', 'The corridor follows the curve of the building.'],
-      ['r_gate', 'To the foyers', 'The Foyer Manessier opens at the end.'],
-      ['r_foyer', 'Foyer Manessier', 'The recommended space, between a tapestry and tall windows.'],
-      ['r_stairs', 'Foyer Bazaine', 'Daylight on one side and the Bazaine mosaic at the end.'],
-      ['r_door', 'Studio 105 doors', 'They open straight from the foyer.'],
+      ['r_gate', 'To the foyer', 'The Foyer Manessier opens at the end.'],
+      ['r_foyer', 'Foyer Manessier', 'A tapestry at one end and tall windows along the side.'],
+      ['r_door', 'Studio 105 doors', 'The white doors are at the foot of the staircase.'],
       ['r_105', 'Studio 105', 'The view from the stage.'],
     ],
     panos: [
       ['s105', 'Studio 105', 'From the last row'],
       ['s105stage', 'Studio 105', 'From the stage'],
-      ['foyerC2', 'Foyer Manessier', 'Recommended for the cocktail'],
+      ['foyerC2', 'Foyer Manessier', 'Welcome and cocktail dinner'],
     ],
-    acts: [
-      { tag: '5 pm', title: 'Plenary', text: '237 seats facing a wide wooden stage.', from: 's105_empty', to: 's105_event' },
-      { tag: '6:45 pm, recommended', title: 'Foyer Manessier', text: 'Cocktail dinner for up to 300 guests. The Line stands along the inner wall, facing the windows.', from: 'man_real', to: 'man_event', zone: [238, 0, 1910, 1080] },
-      { tag: '6:45 pm, second option', title: 'Foyer Bazaine', text: 'Cocktail dinner for up to 200 guests, in front of the Bazaine mosaic.', from: 'baz_real', to: 'baz_event', zone: [20, 36, 1536, 1080] },
+    rooms: [
+      { tag: 'Plenary, 5 pm', title: 'Studio 105', text: '242 seats facing a wide wooden stage, or 197 with the front rows folded away.', img: 'room-s105' },
+      { tag: 'Cocktail dinner, 6:45 pm', title: 'Foyer Manessier', text: 'A 400 m² room with tall windows and a tapestry by Alfred Manessier, for up to 300 guests.', img: 'room-manessier' },
     ],
     access: [
       ['Address', '116 avenue du Président-Kennedy, Paris 16'],
@@ -108,5 +102,5 @@ export const VISITS = [
   },
 ];
 // Frames per clip in site/seq, and the first frame used
-export const COUNTS = { r_105: 44, b_stairs: 96, r_agora: 30, r_ring: 60, r_stairs: 56, b_foyer: 44, b_front: 36, r_nave: 27, b_street: 30, r_gate: 15, r_door: 30, b_door: 24, r_foyer: 48, b_hbar: 18, b_hroom: 44, b_hview: 36, b_hall: 44, b_rotunda: 44 };
+export const COUNTS = { r_105: 44, b_stairs: 96, r_agora: 30, r_ring: 60, b_foyer: 44, b_front: 36, r_nave: 27, b_street: 30, r_gate: 15, r_door: 40, b_door: 24, r_foyer: 48, b_hbar: 18, b_hroom: 44, b_hview: 36, b_hall: 44, b_rotunda: 44 };
 export const FIRST = { r_agora: 40, r_nave: 7 };
