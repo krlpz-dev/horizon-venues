@@ -54,6 +54,7 @@ export const VISITS = [
       ['b_stairs', 'White staircase', 'It leads straight to the lower level.'],
       ['b_foyer', 'The Foyer', 'Raw concrete, cast-iron columns and a polished floor.'],
       ['b_hbar', 'La Halle aux Grains', 'The restaurant of the Bras family, on the third floor.'],
+      ['b_hroom', 'Open floor', 'The room is cleared for a standing cocktail.', 1],
       ['b_hview', 'The view', 'Saint-Eustache and the gardens of Les Halles.'],
     ],
     acts: [
