@@ -21,7 +21,7 @@ const title = (v, tag) => `<${tag}>${v.venue.replace('Maison de la Radio', 'Mais
 pages.innerHTML = VISITS.map((v, i) => {
   const n = VISITS[(i + 1) % 3];
   return `<article class="page" id="p-${v.id}">
-  <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div><div class="cue" aria-hidden="true"><i></i></div></section>
+  <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div><div class="cue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div></section>
   <section class="info"><p class="lead">${v.intro}</p>
     <ul class="facts">${v.facts.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul>
     <ol class="day">${v.day.map((d, j) => `<li style="--f:${d[3]}" class="${d[1] === 'Plenary' ? 'main' : d[3] > 100 ? 'eve' : d[3] ? '' : 'end'}"><div class="bar">${d[1]}</div><div class="t">${d[0]}<span>${d[2]}</span></div></li>`).join('')}</ol>
@@ -68,8 +68,8 @@ const inView = (b, y, m = 0) => b && y + vh + m > b.t && y - m < b.t + b.h, prog
 let kS = 0, time = 0;
 function sections(y, dt) {
   const c = cur; if (!c || !c._next) return;
-  // a visitor who has not scrolled after five seconds gets a quiet cue, gone at the first scroll
-  if (y > 6) c.rest = -1; else if (!busy && c.rest >= 0) c.rest += dt; c.cue.classList.toggle('on', c.rest > 5);
+  // three seconds at the top of a visit without scrolling: the arrow comes in. Any scroll sends it away.
+  if (y > 6) c.since = 0; else if (!c.since) c.since = performance.now(); c.cue.classList.toggle('on', !busy && !!c.since && performance.now() - c.since > 3000);
   // which photograph sits behind the page
   const near = y > c._next.t - vh * 1.4, want = near ? (c.i + 1) % 3 : c.i; if (!busy && want !== shown) full(want);
   if (!busy) { const l = layers[shown], q = near ? clamp((c._next.t - y) / vh) : clamp(y / vh); const s = 1 + q * 0.12; shade.style.opacity = q * 0.5; if (Math.abs(l.s - s) > 0.0002) { l.s = s; paint(); } }
@@ -97,7 +97,7 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.1, (no
 
 // ---------- navigation
 const lines = (el, sel = '.hero') => $$(`${sel} .ln>span`, el);
-function mount(c) { Object.values(byId).forEach(o => { o.el.classList.toggle('on', o === c); if (o !== c && o.live) { o.F.free(); o.live = 0; } }); cur = c; if (c) { c.rest = 0; const h = $('.cv', c.model); if (viewCv.parentNode !== h) h.appendChild(viewCv); kS = 0; } window.scrollTo(0, 0); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); measure(); $$('nav a', top).forEach((a, i) => { a.classList.toggle('on', !!c && c.i === i); c && c.i === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); root.classList.toggle('in', !!c); document.title = c ? `${c.v.venue}, ${c.v.part.toLowerCase()}` : 'Horizon France 2027, venue visits'; home.inert = !!c; }
+function mount(c) { Object.values(byId).forEach(o => { o.el.classList.toggle('on', o === c); if (o !== c && o.live) { o.F.free(); o.live = 0; } }); cur = c; if (c) { c.since = 0; const h = $('.cv', c.model); if (viewCv.parentNode !== h) h.appendChild(viewCv); kS = 0; } window.scrollTo(0, 0); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); measure(); $$('nav a', top).forEach((a, i) => { a.classList.toggle('on', !!c && c.i === i); c && c.i === i ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); root.classList.toggle('in', !!c); document.title = c ? `${c.v.venue}, ${c.v.part.toLowerCase()}` : 'Horizon France 2027, venue visits'; home.inert = !!c; }
 const fade = (el, o, d, x = {}) => gsap.to(el, { opacity: o, duration: d * D, ease: 'power2.inOut', ...x }).then();
 const layersTo = (fn, d, e = 'expo.inOut') => new Promise(r => { const tl = gsap.timeline({ onUpdate: paint, onComplete: r }); layers.forEach((l, i) => { const t = fn(i); if (t) tl.to(l, { ...t, duration: d * D, ease: e, overwrite: true }, 0); }); });
 const reveal = c => { gsap.fromTo(lines(c.el), { yPercent: 108 }, { yPercent: 0, duration: 1.1 * D, ease: 'expo.out', stagger: 0.09 * D, overwrite: true }); gsap.fromTo($('.hero .row', c.el), { opacity: 0 }, { opacity: 1, duration: 0.9 * D, delay: 0.35 * D, overwrite: true }); };

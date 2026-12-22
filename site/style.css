@@ -42,12 +42,12 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balan
 .hero{position:relative;height:var(--h);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--g) calc(44px + env(safe-area-inset-bottom));pointer-events:none!important}
 .hero h1{font-size:clamp(54px,11.6vw,196px);line-height:.9;letter-spacing:-.045em;max-width:9.5em;margin:0 0 .22em -.04em}
 .hero .row{display:flex;gap:18px 48px;flex-wrap:wrap;align-items:flex-end;font-size:clamp(18px,1.7vw,26px);line-height:1.3}
-/* scroll cue: a green square slips down a thin rail */
-.cue{position:absolute;right:var(--g);bottom:calc(48px + env(safe-area-inset-bottom));width:2px;height:72px;background:rgba(255,255,255,.28);opacity:0;transform:translateY(-10px);transition:opacity .5s,transform .5s}
-.cue.on{opacity:1;transform:none;transition-duration:1.4s}
-.cue i{position:absolute;left:-3px;top:0;width:8px;height:8px;background:var(--green);animation:cue 2.4s cubic-bezier(.65,0,.25,1) infinite;animation-play-state:paused}.cue.on i{animation-play-state:running}
-@keyframes cue{0%{transform:translateY(0);opacity:0}18%{opacity:1}72%{transform:translateY(64px);opacity:1}92%,to{transform:translateY(64px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.cue i{animation:none;top:32px}}
+/* scroll cue: a green square with an arrow that keeps dipping */
+.cue{position:absolute;right:var(--g);bottom:calc(44px + env(safe-area-inset-bottom));width:56px;height:56px;background:var(--green);overflow:hidden;opacity:0;transform:translateY(-16px);transition:opacity .35s,transform .35s}
+.cue.on{opacity:1;transform:none;transition:opacity .7s,transform .9s cubic-bezier(.2,.8,.2,1)}
+.cue svg{position:absolute;inset:14px;width:28px;height:28px;fill:none;stroke:var(--ink);stroke-width:2.6;animation:cue 1.6s ease-in-out infinite paused}.cue.on svg{animation-play-state:running}
+@keyframes cue{0%,to{transform:translateY(-5px)}50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.cue svg{animation:none}}
 .hero .row b{font-weight:700}.hero .row span{opacity:.84}
 .ln{display:block;overflow:hidden;padding-bottom:.09em;margin-bottom:-.09em}.ln>span{display:block}
 
