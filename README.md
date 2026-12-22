@@ -10,6 +10,13 @@ This repository is public: every file and every past commit can be read by anyon
 - The site is served under `/horizon-venues/`, so asset paths must be relative.
 - Every page carries `<meta name="robots" content="noindex">`.
 
+## Source
+
+- `src/`: the code of the site. `cd src && npm install && npm run build` writes `site/main.js`.
+- `src/data.js` holds every text, time and figure.
+- `src/geo.json`: building footprints and heights, © OpenStreetMap contributors (ODbL), from Overture Maps 2026-12-16.
+- `site/seq/`: walk sequences, one folder per clip. Faces are blurred.
+
 ## Media
 
 - GitHub refuses any file over 100 MiB and warns above 50 MiB.
