@@ -35,9 +35,9 @@ export const VISITS = [
   {
     id: 'bourse-evening', venue: 'Bourse de Commerce', part: 'Afternoon and evening', hours: '4:30 pm to 9:30 pm',
     hero: 'auditorium', pills: ['Paris 1, Louvre and Les Halles', 'Thursday 3 June 2027'],
-    intro: 'Guests arrive by a side door on rue de Viarmes and go straight down to the event. Dinner is served in the Foyer, or upstairs at La Halle aux Grains.',
+    intro: 'Guests arrive by a side door on rue de Viarmes and go straight down to the event. The cocktail dinner takes place in the Foyer, or upstairs at La Halle aux Grains.',
     facts: [['284', 'seats in the auditorium'], ['220 m²', 'in the Foyer'], ['5 min', 'walk from Châtelet-Les Halles']],
-    day: [['4:30 pm', 'Welcome', 'Foyer', 30], ['5 pm', 'Plenary', 'Auditorium', 90], ['6:45 pm', 'Dinner', 'Foyer or La Halle aux Grains', 165], ['9:30 pm', 'Close', '', 0]],
+    day: [['4:30 pm', 'Welcome', 'Foyer', 30], ['5 pm', 'Plenary', 'Auditorium', 90], ['6:45 pm', 'Cocktail dinner', 'Foyer or La Halle aux Grains', 165], ['9:30 pm', 'Close', '', 0]],
     note: 'The afternoon slot is to confirm with the venue.',
     model: 'bdc', route: 'evening',
     steps: [
@@ -46,7 +46,7 @@ export const VISITS = [
       ['White staircase', 'Four flights down to the lower level.'],
       ['Auditorium', 'Plenary from 5 pm.'],
       ['Foyer', 'Cocktail dinner from 6:45 pm.'],
-      ['La Halle aux Grains', 'Or dinner on the third floor, facing Saint-Eustache.'],
+      ['La Halle aux Grains', 'Or a standing cocktail on the third floor, facing Saint-Eustache.'],
     ],
     film: [
       ['b_street', 'Rue de Viarmes', 'The entrance is on the quiet side of the building.'],
@@ -54,13 +54,12 @@ export const VISITS = [
       ['b_stairs', 'White staircase', 'It leads straight to the lower level.'],
       ['b_foyer', 'The Foyer', 'Raw concrete, cast-iron columns and a polished floor.'],
       ['b_hbar', 'La Halle aux Grains', 'The restaurant of the Bras family, on the third floor.'],
-      ['b_hroom', 'Dining rooms', 'Woven metal curtains separate the tables.'],
       ['b_hview', 'The view', 'Saint-Eustache and the gardens of Les Halles.'],
     ],
     acts: [
       { tag: '5 pm', title: 'Plenary', text: 'A hemicycle of 284 seats around a low stage.', from: 'aud_real', to: 'aud_event', zone: [378, 14, 1727, 1046] },
       { tag: '6:45 pm, in the Foyer', title: 'Cocktail dinner', text: 'The Line turns green along the curved wall, next to the auditorium.', to: 'bfoyer_event' },
-      { tag: '6:45 pm, at La Halle aux Grains', title: 'Seated dinner', text: 'Guests go up to the third floor for dinner above the rooftops.', to: 'hag_event' },
+      { tag: '6:45 pm, at La Halle aux Grains', title: 'Standing cocktail', text: 'The third floor becomes one open space above the rooftops.', to: 'hag_event' },
     ],
     access: bdcAccess,
   },
@@ -108,5 +107,5 @@ export const VISITS = [
   },
 ];
 // Frames per clip in site/seq, and the first frame used
-export const COUNTS = { r_105: 44, b_stairs: 96, r_agora: 30, r_ring: 60, r_stairs: 56, b_foyer: 44, b_front: 36, r_nave: 27, b_street: 30, r_gate: 15, r_door: 30, b_door: 24, r_foyer: 48, b_hbar: 24, b_hroom: 28, b_hview: 56, b_hall: 44, b_rotunda: 44 };
+export const COUNTS = { r_105: 44, b_stairs: 96, r_agora: 30, r_ring: 60, r_stairs: 56, b_foyer: 44, b_front: 36, r_nave: 27, b_street: 30, r_gate: 15, r_door: 30, b_door: 24, r_foyer: 48, b_hbar: 18, b_hroom: 44, b_hview: 36, b_hall: 44, b_rotunda: 44 };
 export const FIRST = { r_agora: 40, r_nave: 7 };
