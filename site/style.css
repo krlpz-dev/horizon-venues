@@ -61,8 +61,8 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balan
 .day .bar{height:clamp(64px,7vw,104px);background:var(--surface);transform-origin:left;padding:14px;font-weight:700;font-size:clamp(17px,1.5vw,22px);letter-spacing:-.01em;line-height:1.15;overflow:hidden}
 .day li.main .bar{background:var(--green)}.day li.eve .bar{background:var(--deep);color:#fff}
 .day .t{padding-top:12px;font-weight:700;font-size:15px;white-space:nowrap}.day .t span{display:block;font-weight:400;color:var(--mp)}
+.day li:not(.end){min-width:118px}.day li.gap{min-width:78px}.day li.gap .bar{font-size:0}
 .day li.end{flex:0 0 74px}.day li.end .bar{background:none;border-left:2px solid var(--ink);padding:14px 10px}.day li.end .t{padding-left:0}
-.note{margin-top:28px;color:var(--mp);font-size:15px}
 
 .model{background:var(--ink);color:#fff;position:relative}
 .stick{position:sticky;top:0;height:var(--h);overflow:hidden}
@@ -139,9 +139,10 @@ h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balan
 }
 @media (max-width:700px){
  #top{padding-top:calc(12px + env(safe-area-inset-top))}#top nav{gap:16px;white-space:nowrap}.in .brand{font-size:0;gap:0}
+ html:not(.in) #top nav{position:absolute;right:var(--g)}.brand{white-space:nowrap}
  .film .prog,.pano .eyebrow{top:84px!important}
  .facts{grid-template-columns:1fr;gap:36px}.facts b{font-size:72px}
- .day{flex-direction:column}.day li{display:grid;grid-template-columns:96px 1fr;gap:12px;flex:none}.day .bar{order:2;height:max(52px,calc(var(--f)*.62px))}.day .t{padding-top:0;order:1;white-space:normal;border-top:2px solid var(--ink);padding-top:8px}.day li.end{flex:none}.day li.end .bar{border:0;border-top:2px solid var(--ink);padding:8px 14px}
+ .day{flex-direction:column}.day li{display:grid;grid-template-columns:96px 1fr;gap:12px;flex:none}.day .bar{order:2;height:max(52px,calc(var(--f)*.62px))}.day li.gap .bar{font-size:15px;height:44px;padding:12px 14px}.day li.gap .t span{display:none}.day .t{padding-top:0;order:1;white-space:normal;border-top:2px solid var(--ink);padding-top:8px}.day li.end{flex:none}.day li.end .bar{border:0;border-top:2px solid var(--ink);padding:8px 14px}
  .access dl>div{grid-template-columns:1fr;gap:4px}
 }
 @media (max-height:760px) and (orientation:landscape){.side h2{margin:10px 0 14px;font-size:32px}.steps li{padding:7px 0}.steps li b{font-size:16px}.steps li p{font-size:14px}}

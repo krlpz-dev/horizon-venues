@@ -24,8 +24,7 @@ pages.innerHTML = VISITS.map((v, i) => {
   <section class="hero">${title(v, 'h1')}<div class="row"><b>${v.part}</b><span>${v.hours}</span><span>Thursday 3 June 2027</span></div></section>
   <section class="info"><p class="lead">${v.intro}</p>
     <ul class="facts">${v.facts.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul>
-    <ol class="day">${v.day.map((d, j) => `<li style="--f:${d[3]}" class="${d[1] === 'Plenary' ? 'main' : d[3] > 100 ? 'eve' : d[3] ? '' : 'end'}"><div class="bar">${d[1]}</div><div class="t">${d[0]}<span>${d[2]}</span></div></li>`).join('')}</ol>
-    ${v.note ? `<p class="note">${v.note}</p>` : ''}</section>
+    <ol class="day">${v.day.map(([time, name, place, min]) => `<li style="--f:${min}" class="${name === 'Conference' ? 'main' : min > 100 ? 'eve' : !min ? 'end' : min < 20 ? 'gap' : ''}"><div class="bar">${name}</div><div class="t">${time}<span>${min && min < 20 ? name : place}</span></div></li>`).join('')}</ol></section>
   <section class="model" style="height:${(v.steps.length + 1.6) * 85}vh"><div class="stick"><div class="cv"></div>${v.steps.map((s, j) => `<div class="pin"><b>${j + 1}</b><span>${s[0]}</span></div>`).join('')}
     <div class="side"><h2>Guest route</h2><ol class="steps">${v.steps.map((s, j) => `<li><i>${j + 1}</i><b>${s[0]}</b><p>${s[1]}</p></li>`).join('')}</ol></div><div class="hint">Drag to turn</div></div></section>
   <section class="film ${v.model === 'bdc' ? 'tall' : ''}"><div class="stick"><canvas class="amb" width="32" height="32"></canvas><div class="fr"><canvas></canvas></div><ul class="cap">${v.film.map(f => `<li>${f[3] ? '<div class="tag">Visualisation</div>' : ''}<h2>${f[1]}</h2><p>${f[2]}</p></li>`).join('')}</ul><div class="prog">${v.film.map(() => '<i></i>').join('')}</div></div></section>
